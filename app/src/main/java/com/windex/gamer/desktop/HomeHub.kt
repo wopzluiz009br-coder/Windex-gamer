@@ -137,6 +137,8 @@ fun HomeHub(
                 )
             }
         }
+
+        RecentPanel(apps = recentApps, onLaunchApp = onLaunchApp)
     }
 }
 
@@ -215,6 +217,71 @@ private fun RailItem(
             fontSize = 10.sp,
             maxLines = 1
         )
+    }
+}
+
+@Composable
+private fun RecentPanel(apps: List<AppInfo>, onLaunchApp: (AppInfo) -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxHeight()
+            .width(260.dp)
+            .padding(top = 16.dp, bottom = 16.dp, end = 20.dp)
+            .clip(shape)
+            .background(HubPanel)
+            .border(1.dp, HubPanelBorder, shape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Recentes",
+            color = GamerColors.TextPrimary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp
+        )
+        if (apps.isEmpty()) {
+            Text(
+                text = "Nenhum app aberto ainda.",
+                color = GamerColors.TextSecondary,
+                fontSize = 12.sp
+            )
+        }
+        apps.take(5).forEachIndexed { index, app ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onLaunchApp(app) }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "${index + 1}",
+                    color = HubRed,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 18.sp,
+                    modifier = Modifier.width(18.dp)
+                )
+                AppIcon(packageName = app.packageName, size = 44.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = app.label,
+                        color = GamerColors.TextPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = app.category.label,
+                        color = GamerColors.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
     }
 }
 
