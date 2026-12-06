@@ -56,7 +56,20 @@ jobs:
         run: ./gradlew :app:dependencies --configuration debugRuntimeClasspath --console=plain
 
       - name: Executar testes unitários
-        run: ./gradlew testDebugUnitTest --console=plain
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest --console=plain 2>&1 | tee /tmp/test-build.log
+
+      - name: Resumir erros de compilação no painel da execução
+        if: failure()
+        run: |
+          {
+            echo "### Erros de compilação e de teste"
+            echo ""
+            echo '```'
+            grep -E '^(e: |w: |> Task|FAILED|.*tests completed)' /tmp/test-build.log | head -n 200 || echo "Nenhuma linha 'e:' encontrada. Veja o log do passo."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Compilar APK debug
         run: ./gradlew assembleDebug --console=plain
