@@ -117,6 +117,7 @@ fun HomeScreen(
             onStartOpenChange = { startOpen = it },
             startupInternal = startupInternal,
             onLaunchApp = launchApp,
+            onToggleFavorite = { pkg -> scope.launch { settingsRepository.toggleFavorite(pkg) } },
             renderContent = { kind ->
                 when (kind) {
                     InternalKind.LIBRARY -> LibraryScreen(
