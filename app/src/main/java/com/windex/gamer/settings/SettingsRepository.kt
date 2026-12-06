@@ -24,7 +24,11 @@ data class SettingsState(
     val showSeconds: Boolean = false,
     val openLibraryOnStart: Boolean = false,
     val favorites: Set<String> = emptySet(),
-    val recents: List<String> = emptyList()
+    val recents: List<String> = emptyList(),
+    val appsLaunched: Int = 0,
+    val streamingOpened: Boolean = false,
+    val controllerSeen: Boolean = false,
+    val settingsOpened: Boolean = false
 )
 
 /** Preferências persistidas com DataStore. */
@@ -37,6 +41,10 @@ class SettingsRepository(private val context: Context) {
         val OPEN_LIBRARY_ON_START = booleanPreferencesKey("open_library_on_start")
         val FAVORITES = stringSetPreferencesKey("favorites")
         val RECENTS = stringPreferencesKey("recents")
+        val APPS_LAUNCHED = intPreferencesKey("apps_launched")
+        val STREAMING_OPENED = booleanPreferencesKey("streaming_opened")
+        val CONTROLLER_SEEN = booleanPreferencesKey("controller_seen")
+        val SETTINGS_OPENED = booleanPreferencesKey("settings_opened")
     }
 
     private companion object {
@@ -69,6 +77,16 @@ class SettingsRepository(private val context: Context) {
         prefs[Keys.RECENTS] = updated.joinToString(",")
     }
 
+    suspend fun incrementLaunches() = update { prefs ->
+        prefs[Keys.APPS_LAUNCHED] = (prefs[Keys.APPS_LAUNCHED] ?: 0) + 1
+    }
+
+    suspend fun markStreamingOpened() = update { it[Keys.STREAMING_OPENED] = true }
+
+    suspend fun markControllerSeen() = update { it[Keys.CONTROLLER_SEEN] = true }
+
+    suspend fun markSettingsOpened() = update { it[Keys.SETTINGS_OPENED] = true }
+
     private suspend fun update(block: (MutablePreferences) -> Unit) {
         runCatching {
             context.windexDataStore.edit { block(it) }
@@ -81,6 +99,10 @@ class SettingsRepository(private val context: Context) {
         showSeconds = this[Keys.SHOW_SECONDS] ?: false,
         openLibraryOnStart = this[Keys.OPEN_LIBRARY_ON_START] ?: false,
         favorites = this[Keys.FAVORITES] ?: emptySet(),
-        recents = this[Keys.RECENTS].orEmpty().split(',').filter { it.isNotBlank() }
+        recents = this[Keys.RECENTS].orEmpty().split(',').filter { it.isNotBlank() },
+        appsLaunched = this[Keys.APPS_LAUNCHED] ?: 0,
+        streamingOpened = this[Keys.STREAMING_OPENED] ?: false,
+        controllerSeen = this[Keys.CONTROLLER_SEEN] ?: false,
+        settingsOpened = this[Keys.SETTINGS_OPENED] ?: false
     )
 }

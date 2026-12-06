@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.windex.gamer.library.AppInfo
+import com.windex.gamer.missions.MissionStatus
 import com.windex.gamer.settings.SettingsState
 import com.windex.gamer.ui.Wallpapers
 import com.windex.gamer.windows.Area
@@ -30,6 +31,7 @@ fun DesktopScreen(
     windowManager: WindowManager,
     settings: SettingsState,
     apps: List<AppInfo>,
+    missions: List<MissionStatus>,
     startOpen: Boolean,
     onStartOpenChange: (Boolean) -> Unit,
     startupInternal: InternalKind?,
@@ -63,6 +65,7 @@ fun DesktopScreen(
                 apps = apps,
                 favorites = settings.favorites,
                 recents = settings.recents,
+                missions = missions,
                 onOpenInternal = openInternal,
                 onLaunchApp = onLaunchApp,
                 onToggleFavorite = onToggleFavorite,

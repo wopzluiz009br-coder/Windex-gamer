@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.windex.gamer.components.AppIcon
 import com.windex.gamer.components.NeonButton
 import com.windex.gamer.library.AppInfo
+import com.windex.gamer.missions.MissionStatus
 import com.windex.gamer.ui.GamerColors
 import com.windex.gamer.windows.InternalKind
 
@@ -68,6 +69,7 @@ fun HomeHub(
     apps: List<AppInfo>,
     favorites: Set<String>,
     recents: List<String>,
+    missions: List<MissionStatus>,
     onOpenInternal: (InternalKind) -> Unit,
     onLaunchApp: (AppInfo) -> Unit,
     onToggleFavorite: (String) -> Unit,
@@ -138,7 +140,17 @@ fun HomeHub(
             }
         }
 
-        RecentPanel(apps = recentApps, onLaunchApp = onLaunchApp)
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(280.dp)
+                .padding(top = 16.dp, bottom = 16.dp, end = 20.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            MissionsPanel(statuses = missions)
+            RecentPanel(apps = recentApps, onLaunchApp = onLaunchApp)
+        }
     }
 }
 
@@ -225,9 +237,7 @@ private fun RecentPanel(apps: List<AppInfo>, onLaunchApp: (AppInfo) -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier = Modifier
-            .fillMaxHeight()
-            .width(260.dp)
-            .padding(top = 16.dp, bottom = 16.dp, end = 20.dp)
+            .fillMaxWidth()
             .clip(shape)
             .background(HubPanel)
             .border(1.dp, HubPanelBorder, shape)

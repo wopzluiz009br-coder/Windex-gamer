@@ -24,6 +24,8 @@ import com.windex.gamer.desktop.DesktopScreen
 import com.windex.gamer.library.AppInfo
 import com.windex.gamer.library.GameRepository
 import com.windex.gamer.library.LibraryScreen
+import com.windex.gamer.missions.Missions
+import com.windex.gamer.missions.toMissionStats
 import com.windex.gamer.settings.SettingsRepository
 import com.windex.gamer.settings.SettingsScreen
 import com.windex.gamer.settings.SettingsState
@@ -54,6 +56,7 @@ fun HomeScreen(
     var loading by remember { mutableStateOf(false) }
     var startOpen by rememberSaveable { mutableStateOf(false) }
     var startupInternal by remember { mutableStateOf<InternalKind?>(null) }
+    val missionStatuses = remember(settings) { Missions.evaluate(settings.toMissionStats()) }
 
     val refreshApps: () -> Unit = {
         scope.launch {
@@ -65,7 +68,10 @@ fun HomeScreen(
 
     val launchApp: (AppInfo) -> Unit = { app ->
         if (gameRepository.launch(app.packageName)) {
-            scope.launch { settingsRepository.addRecent(app.packageName) }
+            scope.launch {
+                settingsRepository.addRecent(app.packageName)
+                settingsRepository.incrementLaunches()
+            }
         } else {
             Toast.makeText(context, "Não foi possível abrir ${app.label}", Toast.LENGTH_SHORT).show()
         }
@@ -83,6 +89,10 @@ fun HomeScreen(
         refreshApps()
         val initial = settingsRepository.settings.first()
         if (initial.openLibraryOnStart) startupInternal = InternalKind.LIBRARY
+    }
+
+    LaunchedEffect(controllerList.isNotEmpty()) {
+        if (controllerList.isNotEmpty()) settingsRepository.markControllerSeen()
     }
 
     // Botões de controle e teclas de atalho chegam aqui.
@@ -113,12 +123,20 @@ fun HomeScreen(
             windowManager = windowManager,
             settings = settings,
             apps = apps,
+            missions = missionStatuses,
             startOpen = startOpen,
             onStartOpenChange = { startOpen = it },
             startupInternal = startupInternal,
             onLaunchApp = launchApp,
             onToggleFavorite = { pkg -> scope.launch { settingsRepository.toggleFavorite(pkg) } },
             renderContent = { kind ->
+                LaunchedEffect(kind) {
+                    when (kind) {
+                        InternalKind.STREAMING -> settingsRepository.markStreamingOpened()
+                        InternalKind.SETTINGS -> settingsRepository.markSettingsOpened()
+                        else -> Unit
+                    }
+                }
                 when (kind) {
                     InternalKind.LIBRARY -> LibraryScreen(
                         apps = apps,
