@@ -1,0 +1,97 @@
+name: Build WinDeX Gamer APK
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Testes e APK debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar componentes do Android SDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Gerar Gradle Wrapper (se ainda não existir no repositório)
+        run: |
+          if [ ! -f gradlew ]; then
+            gradle wrapper --gradle-version 8.11.1
+          fi
+          chmod +x gradlew
+
+      - name: Baixar dependências
+        run: ./gradlew :app:dependencies --configuration debugRuntimeClasspath --console=plain
+
+      - name: Executar testes unitários
+        run: ./gradlew testDebugUnitTest --console=plain
+
+      - name: Compilar APK debug
+        run: ./gradlew assembleDebug --console=plain
+
+      - name: Verificar se o APK foi gerado
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::APK não encontrado em $APK"
+            exit 1
+          fi
+          unzip -tq "$APK"
+          SIZE=$(stat -c %s "$APK")
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          echo "APK gerado: $APK ($SIZE bytes)"
+          {
+            echo "### APK debug gerado"
+            echo ""
+            echo "- Arquivo: $APK"
+            echo "- Tamanho: $SIZE bytes"
+            echo "- SHA-256: $SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar APK como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinDeX-Gamer-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publicar relatórios de teste (somente em falha)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorios-de-teste
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
