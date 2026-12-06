@@ -61,8 +61,8 @@ fun FloatingWindow(
 ) {
     val density = LocalDensity.current
     val bounds = state.bounds
-    val shape = MaterialTheme.shapes.large
-    val borderColor = if (isActive) GamerColors.NeonBlue else GamerColors.Border
+    val shape = RoundedCornerShape(10.dp)
+    val borderColor = if (isActive) Color(0xFFE10600) else Color(0x33FFFFFF)
 
     Box(
         modifier = Modifier
@@ -81,7 +81,7 @@ fun FloatingWindow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp)
+                    .height(36.dp)
                     .background(GamerColors.Surface)
                     .padding(horizontal = 8.dp)
                     .pointerInput(state.id, area) {
