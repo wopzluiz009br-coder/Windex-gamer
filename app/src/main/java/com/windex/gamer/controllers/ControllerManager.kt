@@ -51,7 +51,7 @@ class ControllerManager(context: Context) : InputManager.InputDeviceListener {
     }
 
     fun refresh() {
-        _controllers.value = InputDevice.getDeviceIds().mapNotNull { id ->
+        _controllers.value = InputDevice.getDeviceIds().toList().mapNotNull { id ->
             val device = InputDevice.getDevice(id) ?: return@mapNotNull null
             if (device.isVirtual || !isGamepad(device)) return@mapNotNull null
             ConnectedController(id = id, name = device.name, kind = classify(device.name))
